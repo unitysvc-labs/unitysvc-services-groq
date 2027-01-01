@@ -10,16 +10,16 @@
   "name": "{{ offering_name }}",
   "display_name": "{{ display_name }}",
 {%- set _cap = capability
-             or {"llm": "chat", "embedding": "embed", "rerank": "rerank",
-                 "vision_language_model": "chat"}.get(service_type, "chat") %}
+             or ({"llm": "chat", "embedding": "embed", "rerank": "rerank",
+                  "vision_language_model": "chat"}[service_type] | default("chat")) %}
 {%- set _is_chat = _cap == "chat" %}
 {#- Marketplace copy: `summary` is the collapsed teaser (<= 200 chars, required
     since unitysvc#1838); `description` is the long-form detail + how-to.
     The populate script emits a one-line brief used as the teaser base. #}
 {%- set _base = description | default(display_name ~ ' — a ' ~ service_type ~ ' model served by ' ~ provider_display_name, true) %}
 {%- set _dual = ' — callable in both OpenAI and Anthropic API styles through the UnitySVC gateway.' %}
-{%- set _brief = (_base ~ _dual) if _is_chat and ((_base | length) + (_dual | length) < 195) else _base %}
-{%- set _ctx = ' with a ' ~ details.context_length ~ '-token context window' if details.context_length else '' %}
+{%- set _brief = (_base ~ _dual) if _is_chat and ((_base ~ _dual) | length < 195) else _base %}
+{%- set _ctx = ' with a ' ~ details.context_length ~ '-token context window' if details.context_length | default(none) else '' %}
 {#- The upstream rate belongs in prose as well as in the price cell's hover
     note: a `title` attribute is unreachable on touch, absent from the API and
     MCP catalog surfaces (`market_list_services` returns the description, not a
@@ -73,7 +73,7 @@
   "tags": ["feature:func-call"],
 {%- endif %}
 {%- if _is_chat %}
-  "details": {{ dict(details or {}, input_formats=["openai", "anthropic"], output_formats=["openai_response", "anthropic_response"]) | tojson }},
+  "details": {{ (details or {}) | merge({"input_formats": ["openai", "anthropic"], "output_formats": ["openai_response", "anthropic_response"]}) | tojson }},
 {%- else %}
   "details": {{ (details or {}) | tojson }},
 {%- endif %}
